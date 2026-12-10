@@ -1,0 +1,17 @@
+# Decision log
+
+| Decision | Rationale and follow-up |
+|---|---|
+| Add a forward migration | Preserve the original database migration and isolation test suite. Security-invoker views expose the requested assignment terminology alongside the baseline tables. |
+| One direct registration receipt per verified user | Prevent retries from issuing extra trial tenants. Separate assisted onboarding still permits multiple company memberships. Confirm the policy for operators who want to self-register several independent businesses. |
+| Confirm activation explicitly after email verification | Allows the verified user to correct a workspace name conflict before starting the trial. |
+| Store a 336-hour trial | Represents fourteen elapsed days even across timezone and daylight-saving transitions. |
+| Separate account access and training eligibility | Expired or past-due tenants can keep permitted history. Future training services must enforce the centralized entitlement decision. |
+| Keep staff TOTP MFA now | Retain the existing safeguard for staff privileges. Customer MFA, OAuth and enterprise SSO are future integrations. |
+| Begin billing evidence with employee history | Billing formulas, differing employment transitions and negotiated seat rules need Phase 7 approval. |
+| Use typed provider boundaries | Stripe, Bunny Stream and OpenAI have no configured phase-one adapters. Resend's adapter requires deployment credentials. |
+| Preserve pre-existing onboarding components | Canonical routes use guarded compatibility pages for early sales conversion and initial staff invitations. Rich CRM and property administration remain scheduled later. |
+| Regulated training review | Confirm review authority, trainer interaction evidence, statutory wording, retention and jurisdictions before designing publication gates. |
+| Public contacts and branding | Use a temporary wordmark. Confirm the approved external contact channel, logo and pricing before launch. |
+
+The workspace lacked a Git checkout, source scripts and provider credentials. Docker storage blocked the full local Supabase image and a smaller PostgreSQL image. Native PostgreSQL, Supabase Auth, PostgREST and Mailpit supported a passing local walkthrough. Resend delivery verification remains a release gate.
