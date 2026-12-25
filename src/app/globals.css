@@ -226,3 +226,12 @@ body:has(.landing-header) { background: #F5F7FC; }
 .lp-finish>svg{color:#227348}
 @media(max-width:850px){.lp-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:500px){.lp-player{aspect-ratio:auto;min-height:225px}.lp-top>button{width:auto}.lp-next button,.lp-check>button{width:100%}.lp-surface,.lp-outline{border-radius:14px}.lp-demo-main{padding-block:1rem 2rem}}
+
+.catalog-import{display:grid;gap:.85rem;min-width:0}
+.catalog-import-files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.catalog-import-files section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:.75rem;display:grid;gap:.65rem}
+.catalog-import-files section>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem}
+.catalog-import-files input{min-width:0;max-width:100%;font-size:.8rem}
+.catalog-import-files button{font-size:.82rem;white-space:normal}
+.catalog-import-result{display:grid;gap:.75rem;min-width:0;overflow-wrap:anywhere}
+@media(max-width:850px){.catalog-import-files{grid-template-columns:minmax(0,1fr)}}
