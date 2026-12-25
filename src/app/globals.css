@@ -93,3 +93,18 @@ body:has(.landing-header) { background: #F6F8FB; }
   .landing-nav { flex-wrap:wrap; padding-block:.75rem; }
   .public-nav { order:3; width:100%; justify-content:start; }
 }
+
+/* Keep tenant forms and long email addresses within the viewport. */
+.workspace-main,.workspace-actions,.workspace-actions > *, .workspace-grid aside,
+.team-invitations,.team-invitations form,.team-invitations label { min-width:0; }
+.workspace-actions a { overflow-wrap:anywhere; }
+.team-invitations { display:grid; gap:1rem; }
+.team-invitations input,.team-invitations select { min-width:0; max-width:100%; }
+.invitation-records li > div { min-width:0; overflow-wrap:anywhere; }
+.invitation-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+@media(max-width:767px) {
+  .workspace-grid { grid-template-columns:minmax(0,1fr); }
+  .workspace-main { max-width:100%; }
+  .workspace-actions { width:100%; }
+  .team-invitations form > button { width:100%; }
+}
