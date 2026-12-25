@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Shell, Panel, Records, Notice } from "@/components/shell";
 import { tenantContext } from "@/lib/context";
+import { TeamInvitations } from "@/components/team-invitations";
+import { invitationHistory } from "@/lib/invitation-history";
 import { tenantOperation } from "@/app/operations";
 
 const label = (value: string) => value.replaceAll("_", " ");
@@ -43,8 +45,7 @@ export default async function Management({ params, searchParams }: {
   if (section.length === 3 && !(page === "properties" && property && section[2] === "edit" && corporate)) notFound();
   const invitationProperties = properties.filter((entry) => entry.active && (corporate ||
     grants.some((grant) => grant.role === "property_manager" && grant.property_id === entry.id)));
-  const invitations = page === "invitations" ? (await db.from("invitations")
-    .select("id,email,status,expires_at,property_id").eq("company_id", company.id).order("expires_at", { ascending: false })).data ?? [] : [];
+  const history = page === "invitations" ? await invitationHistory(companySlug) : {rows:[],error:false};
   const audit = page === "audit" ? (await db.from("audit_events").select("id,action,created_at")
     .eq("company_id", company.id).order("created_at", { ascending: false }).limit(100)).data ?? [] : [];
   const memberGrants = member ? (await db.from("tenant_grants").select("id,role,property_id").eq("membership_id", member.id)).data ?? [] : [];
@@ -79,17 +80,7 @@ export default async function Management({ params, searchParams }: {
         {(corporate || manager) && <Link href={base + "/roles?member=" + member.id}>Manage role access</Link>}
       </> : <Records rows={members.map((entry) => ({ id: entry.id, primary: entry.email, secondary: entry.active ? "Active" : "Deactivated", href: base + "/people/" + entry.id }))} empty="No members are in your scope." />}
     </Panel>}
-    {page === "invitations" && <>
-      <Panel title="Invite an employee"><form action={action}><input type="hidden" name="operation" value="issue_invite" />
-        <label>Work email<input type="email" name="email" required /></label>
-        <label>Property<select name="property" required>{invitationProperties.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>
-        <button disabled={!invitationProperties.length}>Queue invitation</button>
-      </form></Panel>
-      <Panel title="Invitation history">{invitations.length ? <ul className="records">{invitations.map((invite) => <li key={invite.id}>
-        <div><strong>{invite.email}</strong><p>{invite.status} · {new Date(invite.expires_at).toLocaleDateString("en-US", { timeZone: company.timezone })}</p></div>
-        {invite.status === "pending" && <form action={action}><input type="hidden" name="operation" value="revoke_invite" /><input type="hidden" name="invitation" value={invite.id} /><button className="soft">Revoke</button></form>}
-      </li>)}</ul> : <p className="muted">No invitations yet.</p>}</Panel>
-    </>}
+    {page === "invitations" && <Panel title="Invite your team"><TeamInvitations slug={companySlug} properties={invitationProperties} rows={history.rows} error={history.error} corporate={corporate} /></Panel>}
     {page === "roles" && <Panel title="Change a member’s access"><form action={action}><input type="hidden" name="operation" value="change_member" />
       <label>Member<select name="member" defaultValue={filters.member} required>{members.map((entry) => <option key={entry.id} value={entry.id}>{entry.email}</option>)}</select></label>
       <label>Role<select name="role"><option value="employee">Employee</option>{corporate && <><option value="property_manager">Property manager</option><option value="regional_manager">Regional manager</option><option value="corporate_admin">Corporate administrator</option></>}</select></label>
