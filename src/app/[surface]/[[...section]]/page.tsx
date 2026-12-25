@@ -127,13 +127,15 @@ export default async function SurfacePage({ params, searchParams }: {
     <Notice result={query.result} />
     {(expired || ["past_due","cancelled"].includes(company.status)) && <p role="status" className="notice">Training access is unavailable for this account. Authorized records and account settings are available.</p>}
     {!page && <Panel title={type==="manage"?"Workspace overview":"Your training"}><p>{type==="manage" ? "Review your company setup and authorized property scope." : "Your subscribed learning and assigned training will appear here when the training library opens."}</p>
-      {type==="manage" && corporate && <Link className="button" href={"/onboarding"+context}>Open company onboarding</Link>}</Panel>}
+      {type==="manage" && corporate && <Link className="button" href={"/onboarding"+context}>Open company onboarding</Link>}
+      {type==="manage" && (corporate || grants.some(g=>g.role==="property_manager")) && <Link href={"/app/"+slug+"/manage/invitations"}>Manage team invitations</Link>}</Panel>}
     {type==="manage"&&["company","settings"].includes(page) && <Panel title="Company settings"><p>Account status · {expired ? "trial expired" : company.status.replaceAll("_"," ")}</p>
       {company.trial_ends_at && <p>Trial ends {new Date(company.trial_ends_at).toLocaleString("en-US",{timeZone:company.timezone})} ({company.timezone})</p>}
       <Link href={"/onboarding/company"+context}>Edit onboarding details</Link></Panel>}
     {page === "profile" && <Panel title="Personal profile"><p>{user.email}</p><form action={updateProfile.bind(null,slug)}>
       <label>Display name<input required name="name" defaultValue={profile?.display_name ?? String(user.user_metadata.display_name ?? "")} maxLength={150} /></label>
       <button>Save profile</button></form></Panel>}
+    {type==="manage" && page==="employees" && (corporate || grants.some(g=>g.role==="property_manager")) && <Panel title="Team invitations"><Link href={"/app/"+slug+"/manage/invitations"}>Invite and manage team members</Link></Panel>}
     {page && content[page] && <Panel title="Planned module"><p>{content[page]}</p></Panel>}
   </Shell>;
 }
