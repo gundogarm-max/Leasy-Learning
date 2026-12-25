@@ -17,6 +17,15 @@ type Membership = { id: string; company_id: string; user_id: string; active: boo
 export type Database = {
   public: {
     Tables: {
+      course_categories: Table<{id:string;slug:string;name:string;created_at:string}>;
+      courses: Table<{id:string;category_id:string;slug:string;created_at:string}>;
+      course_versions: Table<{id:string;course_id:string;locale:string;version_number:number;title:string;description:string;regulated:boolean;jurisdictions:string[];state:string;created_by:string;created_at:string;published_at:string|null}>;
+      course_modules: Table<{id:string;version_id:string;position:number;title:string}>;
+      lessons: Table<{id:string;module_id:string;position:number;title:string;microlearning:boolean;minimum_duration_seconds:number;requires_trainer_interaction:boolean}>;
+      course_scripts: Table<{lesson_id:string;script_text:string;source_reference:string|null}>;
+      video_assets: Table<{lesson_id:string;provider_reference:string;transcript:string|null;captions_reference:string|null;download_reference:string|null;measured_duration_seconds:number|null;rights_confirmed:boolean;captions_verified:boolean;transcript_verified:boolean;ready:boolean}>;
+      catalog_questions: Table<{id:string;version_id:string;lesson_id:string|null;cue_seconds:number|null;position:number;prompt:string;options:string[];correct_index:number;explanation:string}>;
+      catalog_review_events: Table<{id:string;version_id:string;actor_id:string;from_state:string;to_state:string;note:string;created_at:string}>;
       companies: Table<Company>;
       profiles: Table<{id: string; display_name: string}>;
       company_settings: Table<{company_id: string; website: string | null; business_address: string | null;
@@ -54,6 +63,19 @@ export type Database = {
     };
     Views: Record<never, never>;
     Functions: {
+      catalog_staff: Procedure<Record<never,never>,boolean>;
+      catalog_create_category: Procedure<{category_slug:string;category_name:string},string>;
+      catalog_create_draft: Procedure<{category:string;course_slug:string;version_locale:string;version_title:string;version_description:string;is_regulated:boolean;version_jurisdictions:string[]},string>;
+      catalog_update_draft: Procedure<{vid:string;version_title:string;version_description:string;is_regulated:boolean;version_jurisdictions:string[]}>;
+      catalog_add_module: Procedure<{vid:string;module_position:number;module_title:string},string>;
+      catalog_edit_module: Procedure<{mid:string;module_title:string}>;
+      catalog_add_lesson: Procedure<{mid:string;lesson_position:number;lesson_title:string;is_microlearning:boolean;duration_seconds:number;trainer_interaction:boolean},string>;
+      catalog_edit_lesson: Procedure<{lid:string;lesson_title:string;is_microlearning:boolean;duration_seconds:number;trainer_interaction:boolean}>;
+      catalog_save_script: Procedure<{lid:string;body:string;source_ref:string|null}>;
+      catalog_save_video: Procedure<{lid:string;provider_ref:string;transcript_text:string|null;caption_ref:string|null;download_ref:string|null;measured_duration:number|null;rights_ok:boolean;captions_ok:boolean;transcript_ok:boolean;asset_ready:boolean}>;
+      catalog_save_question: Procedure<{vid:string;qid:string|null;question_position:number;question_prompt:string;question_options:string[];answer_index:number;answer_explanation:string;question_lesson:string|null;question_cue:number|null},string>;
+      catalog_change_item: Procedure<{vid:string;item_kind:string;item_id:string;operation:string}>;
+      catalog_transition: Procedure<{vid:string;new_state:string;decision_note:string}>;
       current_account_state: Procedure<{cid:string},CompanyStatus>;
       has_region_scope: Procedure<{cid:string},boolean>;
       invite_onboarding_manager: Procedure<{cid:string;pid:string;recipient:string;wanted:"regional_manager"|"property_manager"},string>;

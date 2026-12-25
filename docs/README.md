@@ -14,3 +14,7 @@ The following documents reflect the approved eight-phase specification. The numb
 - [Testing strategy](TESTING_STRATEGY.md)
 - [Decision log](DECISION_LOG.md)
 - [Phase 1 plan](PHASE_1_PLAN.md) and [completion report](PHASE_1_COMPLETION.md)
+
+- [Phase 2 plan](PHASE_2_PLAN.md) and [initial source inventory](PHASE_2_SOURCE_INVENTORY.md)
+
+- [Content infrastructure: CSV intake, media and ownership](CONTENT_INFRASTRUCTURE.md)

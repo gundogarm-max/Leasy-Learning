@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { staffContext } from "@/lib/context";
 import { Shell, Panel, Records, Notice } from "@/components/shell";
 import { platformOperation } from "@/app/operations";
@@ -21,6 +21,7 @@ export default async function Platform({ params, searchParams }: {
   const page = section[0] ?? "";
   const active = links.find((link) => link.href === (page ? "/platform/" + page : "/platform"));
   if (!active) notFound();
+  if (page === "content" && section.length === 1) redirect("/admin/content");
   const path = ["/platform", ...section].join("/");
   const action = platformOperation.bind(null, path);
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;

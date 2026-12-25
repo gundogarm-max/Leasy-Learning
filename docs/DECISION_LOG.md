@@ -15,3 +15,10 @@
 | Public contacts and branding | Approved original Leasy logo recreation and navy/violet/blue palette on December 24, 2026. External contact channel and pricing remain to be confirmed before launch. |
 
 The workspace lacked a Git checkout, source scripts and provider credentials. Docker storage blocked the full local Supabase image and a smaller PostgreSQL image. Native PostgreSQL, Supabase Auth, PostgREST and Mailpit supported a passing local walkthrough. Resend delivery verification remains a release gate.
+
+
+## Phase 2 kickoff — December 24, 2026
+
+- Owner approved starting Phase 2 after invitation delivery was confirmed and the new branding was deployed. Actual password-recovery/acceptance walkthrough and hosted verification email branding remain follow-ups.
+- Keep the catalog platform-scoped and MFA-gated until learner entitlements ship. Require independent general-content review. Fail closed for regulated publication pending qualified expert authority and evidence design.
+- Keep the new migration on a feature branch and validate in isolation before production rollout; do not send invitations or import unreviewed scripts automatically.
