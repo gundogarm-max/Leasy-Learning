@@ -40,3 +40,5 @@ See [the source intake status](PHASE_2_SOURCE_INVENTORY.md). No production migra
 
 ## 2C infrastructure-first increment
 Owner confirmed actual content and videos may evolve independently of software. See [content infrastructure](CONTENT_INFRASTRUCTURE.md): browser-only CSV intake validation, disabled signed-upload adapter and private document scope policy. Persisted import, media reservation ledger, tenant-specific knowledge library, browser recording, provider activation and isolated staging remain separate acceptance gates. No curriculum content imported and no production provider changes.
+
+- Owner confirmed no account-tier updates. Added local-only video preparation to the catalog and standalone local demo (screen/camera with optional microphone and explicit consent, video selection, preview/download/discard). No provider setup or production changes. Company sharing, authorization, real-device verification and persisted uploads remain open.
