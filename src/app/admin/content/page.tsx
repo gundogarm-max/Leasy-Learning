@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { staffContext } from "@/lib/context";
 import { Shell, Panel } from "@/components/shell";
 import type { Database } from "@/lib/database-types";
-import { CatalogForm } from "./catalog-form";
+import { CatalogForm, QuestionPlacement, QuestionPreview } from "./catalog-form";
 type Row<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 const states=["draft","review","approved","published","archived"];
 const path="/admin/content";
@@ -37,9 +37,7 @@ function QuestionFields({q,lessons}:{q?:Row<"catalog_questions">;lessons:Row<"le
     <label>Answer options (one per line)<textarea name="options" required rows={4} defaultValue={q?.options.join("\n")} placeholder={"First option\nSecond option"}/></label>
     <label>Correct answer number<input type="number" name="answer" min={1} max={6} required defaultValue={q?.correct_index??1}/></label>
     <label>Feedback after answering<textarea name="explanation" rows={2} maxLength={4000} defaultValue={q?.explanation??""}/></label>
-    <label>When to show<select name="placement" defaultValue={q?.lesson_id?(q.cue_seconds?"timed":"video-end"):"course"}><option value="course">End of course</option><option value="video-end">End of a video</option><option value="timed">During a video</option></select></label>
-    <label>Video lesson (for video questions)<select name="lessonId" defaultValue={q?.lesson_id??""}><option value="">Not applicable</option>{lessons.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select></label>
-    <label>Pause at second (during video only)<input type="number" name="cue" min={1} max={86400} defaultValue={q?.cue_seconds??""}/></label>
+    <QuestionPlacement initial={q?.lesson_id?(q.cue_seconds?"timed":"video-end"):"course"} lessonId={q?.lesson_id??""} cue={q?.cue_seconds??null} lessons={lessons}/>
   </>;
 }
 export default async function ContentPage({searchParams}:{searchParams:Promise<{version?:string;state?:string}>}){
@@ -97,7 +95,7 @@ export default async function ContentPage({searchParams}:{searchParams:Promise<{
     {draft&&nextPosition(modules.data)<=1000&&<CatalogForm op="module" label="Add module" hidden={{vid,position:nextPosition(modules.data)}}><label>New module name<input name="title" required maxLength={200}/></label></CatalogForm>}</Panel>
     <Panel title="Optional knowledge checks"><p className="muted">Add questions only where they help learning. Choose a video pause, end of video, or end of course. A course may have no questions.</p>
       {questions.data.map((q,i)=><details className="catalog-section" key={q.id}><summary>{i+1}. {q.prompt} <span className="muted">{q.lesson_id?(q.cue_seconds?"At "+q.cue_seconds+"s":"Video end"):"Course end"}</span></summary>
-      {draft?<><CatalogForm op="question" label="Save question" hidden={{vid,qid:q.id,position:q.position}}><QuestionFields q={q} lessons={lessons}/></CatalogForm><ItemControls vid={vid} id={q.id} kind="question" index={i} length={questions.data.length}/></>:<><p>{q.lesson_id?lessons.find(l=>l.id===q.lesson_id)?.title:"Course end"}</p><ol>{q.options.map((o,j)=><li key={j}>{o}{j+1===q.correct_index?" (correct)":""}</li>)}</ol><p>{q.explanation}</p></>}</details>)}
+      {draft?<><CatalogForm op="question" label="Save question" hidden={{vid,qid:q.id,position:q.position}}><QuestionFields q={q} lessons={lessons}/></CatalogForm><ItemControls vid={vid} id={q.id} kind="question" index={i} length={questions.data.length}/></>:<><p>{q.lesson_id?lessons.find(l=>l.id===q.lesson_id)?.title:"Course end"}</p><ol>{q.options.map((o,j)=><li key={j}>{o}{j+1===q.correct_index?" (correct)":""}</li>)}</ol><p>{q.explanation}</p></>}<QuestionPreview key={q.prompt+q.options.join("|")+q.correct_index+q.explanation} prompt={q.prompt} options={q.options} correct={q.correct_index} explanation={q.explanation}/></details>)}
       {draft&&nextPosition(questions.data)<=1000&&<details className="catalog-section"><summary>Add a question</summary><CatalogForm op="question" label="Add question" hidden={{vid,qid:"",position:nextPosition(questions.data)}}><QuestionFields lessons={lessons}/></CatalogForm></details>}
     </Panel>
     <Panel title="Review and publication">{v.regulated&&<p className="notice">Regulated approval is blocked until qualified reviewer controls are implemented.</p>}{draft&&<p>Every module needs a lesson and every lesson a script before review. Videos must be ready before approval. Questions are optional.</p>}
