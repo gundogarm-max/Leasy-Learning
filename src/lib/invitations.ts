@@ -3,16 +3,26 @@ import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-export async function dispatchInvitations() {
+export async function dispatchInvitations(invitationId?: string) {
   const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey, APP_URL: appUrl,
     INVITATION_SIGNING_KEY: signingKey, RESEND_API_KEY: resendKey, INVITATION_FROM: from } = process.env;
   if (!url || !serviceKey || !appUrl || !signingKey || signingKey.length < 32 || !resendKey || !from) {
     throw new Error("Invitation worker configuration is incomplete");
   }
   const db = createClient<Database>(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const expiry = await db.rpc("expire_trials");
-  if (expiry.error) throw new Error("Account lifecycle update failed");
-  const jobs = await db.rpc("claim_invitation_jobs", { batch_size: 10 });
+  // A user-initiated send claims only its newly created invitation, never the backlog.
+  let jobs;
+  if (invitationId) {
+    const now = new Date().toISOString();
+    jobs = await db.from("invitation_outbox").update({
+      attempts: 1, lease_until: new Date(Date.now() + 120_000).toISOString(),
+    }).eq("invitation_id", invitationId).eq("status", "pending").eq("attempts", 0)
+      .is("lease_until", null).lte("available_at", now).select("id,invitation_id,attempts");
+  } else {
+    const expiry = await db.rpc("expire_trials");
+    if (expiry.error) throw new Error("Account lifecycle update failed");
+    jobs = await db.rpc("claim_invitation_jobs", { batch_size: 10 });
+  }
   if (jobs.error) throw new Error("Invitation jobs could not be loaded");
   let sent = 0;
   let failed = 0;
@@ -21,10 +31,11 @@ export async function dispatchInvitations() {
       db.from("invitation_outbox").update({
         status, lease_until: null,
         available_at: new Date(Date.now() + Math.min(2 ** job.attempts, 60) * 60_000).toISOString(),
-      }).eq("id", job.id).eq("status", "pending").eq("attempts", job.attempts);
-    const retry = async () => {
+      }).eq("id", job.id).eq("status", "pending").eq("attempts", job.attempts).select("id");
+    const retry = async (permanent = false) => {
       failed++;
-      await updateJob(job.attempts >= 8 ? "failed" : "pending");
+      const saved = await updateJob(permanent || job.attempts >= 8 ? "failed" : "pending");
+      if (saved.error || !saved.data?.length) console.error("Invitation retry state could not be saved");
     };
     const invite = await db.from("invitations").select("id,email,expires_at,status").eq("id", job.invitation_id).single();
     if (invite.error) { await retry(); continue; }
@@ -52,9 +63,13 @@ export async function dispatchInvitations() {
         }),
         signal: AbortSignal.timeout(5000),
       });
-      if (!result.ok) { await retry(); continue; }
+      if (!result.ok) {
+        console.error("Invitation provider rejected request", { status: result.status });
+        await retry(result.status >= 400 && result.status < 500 && ![408, 409, 429].includes(result.status));
+        continue;
+      }
       const saved = await updateJob("sent");
-      if (saved.error) failed++;
+      if (saved.error || !saved.data?.length) failed++;
       else sent++;
     } catch {
       await retry();
