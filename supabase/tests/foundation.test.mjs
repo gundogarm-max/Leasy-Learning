@@ -237,22 +237,28 @@ test("catalog authoring is MFA-gated, independently reviewed, versioned and froz
   await assert.rejects(db.query("select catalog_create_category('general','General')"),/insufficient_privilege/);
   await as("content");
   const category = await id("select catalog_create_category('general','General') as id");
-  const draft = (locale="en-US",regulated=false,jurisdictions=[]) => id(
+  const draft = (locale="en-US",regulated=false,jurisdictions="{}") => id(
     "select catalog_create_draft($1,'sample-course',$2,'Fictional training','Test description',$3,$4::text[]) as id",
     [category,locale,regulated,jurisdictions]);
   const v1=await draft();
   await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
-  const module=await id("select catalog_add_module($1,1,'Introduction') as id",[v1]);
+  const moduleId=await id("select catalog_add_module($1,1,'Introduction') as id",[v1]);
   await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
-  const lesson=await id("select catalog_add_lesson($1,1,'First lesson',true,120,false) as id",[module]);
+  const lesson=await id("select catalog_add_lesson($1,1,'First lesson',true,120,false) as id",[moduleId]);
   await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
   await db.query("select catalog_save_script($1,'Fictional script','fixture')",[lesson]);
-  await db.query("select catalog_save_video($1,'fictional-asset','Transcript','captions','download')",[lesson]);
+  await assert.rejects(db.query("select catalog_save_video($1,'fictional-asset',null,null,null,null,false,false,false,true)",[lesson]),/check constraint/);
   await assert.rejects(transition(v1,"published"),/catalog_invalid_transition/);
   await transition(v1,"review");
   await assert.rejects(db.query("select catalog_save_script($1,'Changed script',null)",[lesson]),/catalog_version_not_draft/);
   await assert.rejects(db.query("update course_versions set state='published' where id=$1",[v1]),/permission denied/);
   await assert.rejects(transition(v1,"approved"),/catalog_independent_review_required/);
+  await as("super");
+  await assert.rejects(transition(v1,"approved"),/catalog_media_not_ready/);
+  await transition(v1,"draft","Complete media metadata");
+  await as("content");
+  await db.query("select catalog_save_video($1,'fictional-asset','Transcript','captions','download',120,true,true,true,true)",[lesson]);
+  await transition(v1,"review");
   await as("super");
   await transition(v1,"approved");
   await transition(v1,"published");
@@ -262,7 +268,7 @@ test("catalog authoring is MFA-gated, independently reviewed, versioned and froz
   assert(current.published_at);
   await assert.rejects(db.query("select catalog_add_module($1,2,'Another module')",[v1]),/catalog_version_not_draft/);
   await assert.rejects(db.query("delete from course_scripts where lesson_id=$1",[lesson]),/permission denied/);
-  assert.deepEqual((await db.query("select to_state from catalog_review_events where version_id=$1 order by created_at",[v1])).rows.map(r=>r.to_state),["review","approved","published"]);
+  assert.deepEqual((await db.query("select to_state from catalog_review_events where version_id=$1 order by created_at",[v1])).rows.map(r=>r.to_state),["review","draft","review","approved","published"]);
   await as("content");
   const v2=await draft();
   const es=await draft("es-US");

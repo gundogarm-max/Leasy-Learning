@@ -1,17 +1,11 @@
-# Phase 2 initial source inventory
+# Phase 2 source intake status
 
-Discovery: December 24, 2026, read-only connected Google Drive inventory. The earlier product requirements report 37 folders, but the accessible shared hierarchy currently shows the following. Do not assume that the unseen folders are empty or that there is only one course.
+The private December 19 curriculum inventory already records 37 numbered folders, one nested folder and 261 Word scripts, with 37 sampled documents. These are source documents, not a count of unique, validated or publishable lessons. All source material remains draft; no legal or licensing conclusions are inferred.
 
-| Source folder / file | Detected type | Intake status |
-|---|---|---|
-| Learn with Leasy - Core Compliance & Legal Modules | Shared folder | Located; accessible child hierarchy inspected |
-| 01. Learn With Leasy - Fair Housing Microlearning Series | Shared subfolder | Located; accessible children inspected |
-| 01_What_Is_Fair_Housing_and_Why_It_Matters.docx | Word script | Located by metadata; not imported or reviewed; candidate lesson, regulated review required |
+The December 24 read-only Drive connection exposed only one training subfolder and one script inside it. Reconcile the original private manifest against current access before any intake. Keep the detailed manifest, original filenames, Drive IDs, URLs, source revisions, samples and script text in private storage rather than Git. No content or provider access was imported into the database.
 
-The reported remaining training library is not visible in the connected account results. Request the full folder or access from the content owner. The full file should be reviewed before ingesting script text. No source content or private Drive identifiers are copied into the application or repository. No published records are seeded.
-
-## Intake register fields (proposed)
+## Intake register fields
 
 Source filename and owner; source revision; category/course/lesson; locale and jurisdiction(s); training audience; regulated-review classification; script status; expert reviewer and review evidence; video production status; caption/transcript status; publication version.
 
-Content production and compliance review are separate from the software build. No script is assumed approved or filming-ready.
+Use the private planning specification and inventory for the source intake increment. Do not treat previously sampled content as approved or current. Content production and compliance review are separate from software implementation.

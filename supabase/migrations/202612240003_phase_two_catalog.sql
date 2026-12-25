@@ -58,7 +58,16 @@ create table public.video_assets (
   provider_reference text not null check(length(trim(provider_reference)) between 1 and 1000),
   transcript text check(length(transcript)<=100000),
   captions_reference text check(length(captions_reference)<=1000),
-  download_reference text check(length(download_reference)<=1000)
+  download_reference text check(length(download_reference)<=1000),
+  measured_duration_seconds integer check(measured_duration_seconds between 1 and 86400),
+  rights_confirmed boolean not null default false,
+  captions_verified boolean not null default false,
+  transcript_verified boolean not null default false,
+  ready boolean not null default false,
+  check (not ready or (measured_duration_seconds is not null and rights_confirmed
+    and captions_verified and transcript_verified
+    and coalesce(length(trim(transcript)),0)>0
+    and coalesce(length(trim(captions_reference)),0)>0))
 );
 -- Editor identities and lifecycle decisions are historical evidence, not editable role claims.
 create table public.catalog_version_editors (
@@ -173,17 +182,21 @@ begin
 end $$;
 
 -- Draft attachment metadata only. Do not store credentials, signed URLs or production media here.
-create function public.catalog_save_video(lid uuid,provider_ref text,transcript_text text,caption_ref text,download_ref text) returns void
+create function public.catalog_save_video(lid uuid,provider_ref text,transcript_text text,caption_ref text,download_ref text,
+  measured_duration integer,rights_ok boolean,captions_ok boolean,transcript_ok boolean,asset_ready boolean) returns void
 language plpgsql security definer set search_path='' as $$
 declare vid uuid;
 begin
   if not public.catalog_staff() then raise exception 'insufficient_privilege' using errcode='42501'; end if;
   select m.version_id into vid from public.lessons l join public.course_modules m on m.id=l.module_id where l.id=lid;
   perform catalog_private.catalog_lock_draft(vid);
-  insert into public.video_assets(lesson_id,provider_reference,transcript,captions_reference,download_reference)
-    values(lid,provider_ref,transcript_text,caption_ref,download_ref)
+  insert into public.video_assets(lesson_id,provider_reference,transcript,captions_reference,download_reference,
+    measured_duration_seconds,rights_confirmed,captions_verified,transcript_verified,ready)
+    values(lid,provider_ref,transcript_text,caption_ref,download_ref,measured_duration,rights_ok,captions_ok,transcript_ok,asset_ready)
     on conflict(lesson_id) do update set provider_reference=excluded.provider_reference,transcript=excluded.transcript,
-      captions_reference=excluded.captions_reference,download_reference=excluded.download_reference;
+      captions_reference=excluded.captions_reference,download_reference=excluded.download_reference,
+      measured_duration_seconds=excluded.measured_duration_seconds,rights_confirmed=excluded.rights_confirmed,
+      captions_verified=excluded.captions_verified,transcript_verified=excluded.transcript_verified,ready=excluded.ready;
   insert into public.audit_events(actor_id,action,resource_id) values(auth.uid(),'catalog.video_saved',lid);
 end $$;
 
@@ -207,8 +220,16 @@ begin
     if v.regulated then raise exception 'catalog_expert_review_required' using errcode='23514'; end if;
     if exists(select from public.catalog_version_editors where version_id=vid and user_id=auth.uid())
       then raise exception 'catalog_independent_review_required' using errcode='42501'; end if;
+    if exists(select from public.course_modules m join public.lessons l on l.module_id=m.id
+      where m.version_id=vid and not exists(select from public.video_assets a where a.lesson_id=l.id and a.ready
+        and a.measured_duration_seconds>=l.minimum_duration_seconds))
+      then raise exception 'catalog_media_not_ready' using errcode='23514'; end if;
   elsif v.state='approved' and new_state='published' then
     if v.regulated then raise exception 'catalog_expert_review_required' using errcode='23514'; end if;
+    if exists(select from public.course_modules m join public.lessons l on l.module_id=m.id
+      where m.version_id=vid and not exists(select from public.video_assets a where a.lesson_id=l.id and a.ready
+        and a.measured_duration_seconds>=l.minimum_duration_seconds))
+      then raise exception 'catalog_media_not_ready' using errcode='23514'; end if;
   elsif v.state='published' and new_state='archived' then
     null;
   else
@@ -227,7 +248,7 @@ do $$ declare proc regprocedure; begin
     'public.catalog_add_module(uuid,integer,text)'::regprocedure,
     'public.catalog_add_lesson(uuid,integer,text,boolean,integer,boolean)'::regprocedure,
     'public.catalog_save_script(uuid,text,text)'::regprocedure,
-    'public.catalog_save_video(uuid,text,text,text,text)'::regprocedure,
+    'public.catalog_save_video(uuid,text,text,text,text,integer,boolean,boolean,boolean,boolean)'::regprocedure,
     'public.catalog_transition(uuid,text,text)'::regprocedure
   ] loop
     execute format('revoke all on function %s from public,anon,authenticated,service_role',proc);

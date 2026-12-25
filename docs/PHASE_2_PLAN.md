@@ -1,7 +1,7 @@
 # Phase 2: master administration and course content
 
 **Approved to start:** December 24, 2026. Owner approved after the Phase 1 onboarding and branding walkthrough.
-**Status:** In progress. This first increment introduces the catalog database foundation on a feature branch. Do not apply the migration to production until isolated upgrade testing and a release review are complete.
+**Status:** In progress. This first increment introduces the catalog database foundation on a feature branch. Do not apply the migration to production until isolated upgrade testing and a release review are complete. The private December 19 technical specification and source manifest remain authoritative inputs for later increments; the new approved branding supersedes its provisional palette.
 
 ## Deliverables and exit criteria
 
@@ -20,6 +20,6 @@
 - Use normalized stable course identities and sequential version numbers per locale. One published version per course and locale. For this increment later revisions are new drafts, not cloned; editing titles/order, removing draft items and cloning are planned for the workspace increment.
 - Draft -> review requires a script for every lesson and at least one lesson per module. Review -> draft records rework; review -> approved requires an independent staff reviewer who has never edited the current version; approved -> published -> archived. Approved/published source fields cannot be edited through application RPCs. Archiving retains the content. Publication here is a catalog lifecycle state, not learner visibility or video playback.
 - Regulated content needs jurisdiction tags and cannot advance beyond review until a qualified expert-review evidence policy is defined and implemented. The regulated flag requires editorial classification; there is no automated legal determination.
-- Video references, transcripts, captions and downloads are draft metadata only. No provider access, public playback, signed URL, or video upload is implemented. Store non-secret identifiers, not credentials or expiring URLs. Employee progress and assessments remain in Phases 4 and 5.
+- Video references, transcripts, captions and downloads are draft metadata only. General approval/publication requires all lessons to have ready media metadata (measured duration, rights confirmation, verified captions and transcript); this is an internal readiness assertion, not provider verification. Qualified review evidence, references, quiz drafts, import batches, optimistic editing revisions and snapshot digests remain planned in 2B–2E. No provider access, public playback, signed URL, or video upload is implemented. Store non-secret identifiers, not credentials or expiring URLs. Employee progress and assessments remain in Phases 4 and 5.
 
-See [the initial source inventory](PHASE_2_SOURCE_INVENTORY.md). No production migrations, scripts, customer records or invitation actions are part of this first increment.
+See [the source intake status](PHASE_2_SOURCE_INVENTORY.md). No production migrations, scripts, customer records or invitation actions are part of this first increment.
