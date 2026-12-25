@@ -16,7 +16,9 @@ export async function GET(request: Request) {
         if (!("redirectType" in data) || data.redirectType !== "recovery") return NextResponse.redirect(new URL("/forgot-password",base));
         await startPasswordRecovery(data.user.id);
       }
-      return NextResponse.redirect(new URL(destination,base));
+      const target = new URL(destination,base);
+      if (destination === "/onboarding" && data.user.email_confirmed_at) target.searchParams.set("result","email-verified");
+      return NextResponse.redirect(target);
     }
   }
   return NextResponse.redirect(new URL("/login?error=link",base));

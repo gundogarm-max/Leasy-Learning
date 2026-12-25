@@ -54,7 +54,8 @@ export async function registerAccount(form: FormData) {
 
 export async function requestReset(form: FormData) {
   const recipient = email.safeParse(form.get("email"));
-  if (recipient.success && process.env.APP_URL && await allowAuth("recovery",recipient.data)) {
+  if (!recipient.success || !process.env.APP_URL) redirect("/forgot-password?error=email");
+  if (await allowAuth("recovery",recipient.data)) {
     const callback = new URL("/auth/callback",process.env.APP_URL);
     const {error} = await (await database()).auth.resetPasswordForEmail(recipient.data,{redirectTo: callback.toString()});
     if (!error) await prepareAuthCallback("/reset-password");

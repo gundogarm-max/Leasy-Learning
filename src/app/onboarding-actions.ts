@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { tenantContext } from "@/lib/context";
 import { authenticated } from "@/lib/supabase";
-import { companyName, companySlug } from "@/lib/phase-one-validation";
+import { companyName, companySlug, companyWebsite } from "@/lib/phase-one-validation";
 
 export async function activateRegistration(form: FormData) {
   const { db } = await authenticated("/onboarding");
@@ -17,7 +17,7 @@ export async function activateRegistration(form: FormData) {
 
 const count = z.coerce.number().int().min(0);
 const fieldsSchema = z.discriminatedUnion("step", [
-  z.object({step:z.literal("company"),name:companyName,website:z.union([z.url({protocol:/^https?$/}).max(250),z.literal("")]),
+  z.object({step:z.literal("company"),name:companyName,website:companyWebsite,
     address:z.string().trim().min(1).max(500),contact:z.string().trim().min(1).max(200),properties:count.max(100000),
     employees:count.max(1000000),areas:z.string().trim().min(1).max(250),timezone:z.string().trim().min(1).max(100)}),
   z.object({step:z.literal("properties"),code:companySlug,name:companyName,address:z.string().trim().min(1).max(500)}),
@@ -28,7 +28,12 @@ export async function saveOnboarding(slug: string, form: FormData) {
   const { db, company } = await tenantContext(slug);
   const fields = fieldsSchema.safeParse(Object.fromEntries(form));
   const context = "?company=" + encodeURIComponent(slug);
-  if (!fields.success) redirect("/onboarding" + context + "&result=error");
+  if (!fields.success) {
+    const issue = fields.error.issues[0];
+    const names: Record<string,string> = {name:"Company or property name",website:"Company website",address:"Address",contact:"Primary contact",properties:"Number of properties",employees:"Employee count",areas:"Operating states",timezone:"Time zone",code:"Property code"};
+    const field = String(issue?.path[0] ?? "");
+    return {message:field==="website" ? "Enter a valid website, such as example.com, or leave it blank." : "Check "+(names[field] ?? "the required fields")+" and try again."};
+  }
   const f = fields.data;
   const cid = company.id;
   const result = f.step === "company" ? await db.rpc("save_onboarding", {
@@ -36,8 +41,8 @@ export async function saveOnboarding(slug: string, form: FormData) {
   }) : f.step === "properties" ? await db.rpc("onboarding_property", {
     cid,code:f.code,property_name:f.name,property_address:f.address,
   }) : await db.rpc("complete_onboarding",{cid});
-  if (result.error) redirect("/onboarding/" + f.step + context + "&result=error");
-  redirect((f.step === "company" ? "/onboarding/properties" : f.step === "properties" ? "/onboarding/team" : "/manage") + context);
+  if (result.error) return {message:"Could not save this step. Your information has been kept; check the details and try again."};
+  redirect((f.step === "company" ? "/onboarding/properties" : f.step === "properties" ? "/onboarding/team" : "/manage") + context + "&result=" + (f.step === "company" ? "company-saved" : f.step === "properties" ? "property-saved" : "onboarding-complete"));
 }
 
 export async function updateProfile(slug: string, form: FormData) {

@@ -6,7 +6,7 @@ import { dispatchInvitations } from "../../src/lib/invitations";
 
 const id="7bf29f76-e432-42ba-b0e2-43ae05f53d9b";
 const job={id:"b1fdc473-92ad-426b-af99-3994db60d284",invitation_id:id,attempts:1};
-const invite={id,email:"employee@example.invalid",status:"pending",expires_at:"2099-01-01T00:00:00Z"};
+const invite={id,company_id:"company-test",property_id:"property-test",role:"employee",email:"employee@example.invalid",status:"pending",expires_at:"2099-01-01T00:00:00Z"};
 function mockDb() {
   client.from.mockImplementation((table:string)=>{
     let update:Record<string,unknown>|undefined;
@@ -17,6 +17,7 @@ function mockDb() {
       return chain;
     };
     chain.single=()=>Promise.resolve({data:invite,error:null});
+    chain.maybeSingle=()=>Promise.resolve({data:{name:table==="companies"?"Fictional Company":"Fictional Property"},error:null});
     chain.then=(resolve:(value:unknown)=>unknown)=>Promise.resolve({
       data:table==="invitation_outbox"&&update?.attempts===1?[job]:[{id:job.id}],error:null
     }).then(resolve);
@@ -39,6 +40,10 @@ describe("isolated invitation dispatch",()=>{
     expect(calls).toContainEqual({table:"invitation_outbox",op:"eq",args:["invitation_id",id]});
     expect(calls.some(c=>c.op==="update"&&(c.args[0] as {status?:string}).status==="sent")).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(1);
+    const payload = JSON.parse(fetcher.mock.calls[0][1].body);
+    expect(payload.html).toContain("Accept invitation");
+    expect(payload.html).toContain("Fictional Company");
+    expect(payload.text).toContain("Employee · Fictional Property");
   });
   it("records a permanent provider rejection as failed",async()=>{
     vi.stubGlobal("fetch",vi.fn().mockResolvedValue(new Response("rejected",{status:403})));

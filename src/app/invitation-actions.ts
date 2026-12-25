@@ -8,10 +8,10 @@ import type { Database } from "@/lib/database-types";
 const fields = z.object({ email:z.email().max(254), property:z.uuid(), role:z.enum(["employee","property_manager","regional_manager"]) });
 type Result = { saved: boolean; sent: boolean; message: string };
 
-async function deliver(id: string): Promise<Result> {
+async function deliver(id: string, recipient:string): Promise<Result> {
   try {
     const delivery = await dispatchInvitations(id);
-    if (delivery.sent === 1) return {saved:true,sent:true,message:"Invitation sent to the email provider."};
+    if (delivery.sent === 1) return {saved:true,sent:true,message:"Invitation sent to "+recipient+". Check invitation history for its status."};
   } catch {
     console.error("Invitation dispatch unavailable");
   }
@@ -31,7 +31,7 @@ export async function sendTeamInvitation(slug: string, form: FormData): Promise<
     ? await db.rpc("issue_invite",{cid:company.id,pid:property,recipient:email})
     : await db.rpc("invite_onboarding_manager",{cid:company.id,pid:property,recipient:email,wanted:role});
   if (result.error || !result.data) return {saved:false,sent:false,message:"Invitation could not be saved. Check your access and property."};
-  return deliver(result.data);
+  return deliver(result.data,email);
 }
 export async function resendTeamInvitation(slug: string, id: string): Promise<Result> {
   const fail = (message:string): Result => ({saved:false,sent:false,message});
@@ -53,7 +53,7 @@ export async function resendTeamInvitation(slug: string, id: string): Promise<Re
     ? await db.rpc("issue_invite",{cid:company.id,pid:invite.property_id,recipient:invite.email})
     : await db.rpc("invite_onboarding_manager",{cid:company.id,pid:invite.property_id,recipient:invite.email,wanted:invite.role});
   if (result.error || !result.data) return fail("Invitation could not be renewed. Check your access.");
-  return deliver(result.data);
+  return deliver(result.data,invite.email);
 }
 export async function revokeTeamInvitation(slug:string,id:string): Promise<Result> {
   const {db,company} = await tenantContext(slug);

@@ -2,6 +2,7 @@ import type { Database } from "@/lib/database-types";
 import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { invitationEmail } from "./invitation-email";
 
 export async function dispatchInvitations(invitationId?: string) {
   const { NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: serviceKey, APP_URL: appUrl,
@@ -37,7 +38,7 @@ export async function dispatchInvitations(invitationId?: string) {
       const saved = await updateJob(permanent || job.attempts >= 8 ? "failed" : "pending");
       if (saved.error || !saved.data?.length) console.error("Invitation retry state could not be saved");
     };
-    const invite = await db.from("invitations").select("id,email,expires_at,status").eq("id", job.invitation_id).single();
+    const invite = await db.from("invitations").select("id,email,expires_at,status,company_id,property_id,role").eq("id", job.invitation_id).single();
     if (invite.error) { await retry(); continue; }
     if (invite.data.status !== "pending" || Date.parse(invite.data.expires_at) <= Date.now()) {
       const result = await updateJob("cancelled");
@@ -54,12 +55,14 @@ export async function dispatchInvitations(invitationId?: string) {
     link.searchParams.set("id", invite.data.id);
     link.searchParams.set("token", signature);
     try {
+      const company = await db.from("companies").select("name").eq("id",invite.data.company_id).maybeSingle();
+      const property = invite.data.property_id ? await db.from("properties").select("name").eq("company_id",invite.data.company_id).eq("id",invite.data.property_id).maybeSingle() : null;
+      const content = invitationEmail({link:link.toString(),company:company.data?.name,property:property?.data?.name,role:invite.data.role});
       const result = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: "Bearer " + resendKey, "Content-Type": "application/json", "Idempotency-Key": job.id },
         body: JSON.stringify({
-          from, to: [invite.data.email], subject: "You’re invited to Leasy Learning",
-          text: "You’ve been invited to join your company on Leasy Learning. Sign in using this email address, then accept your invitation.\n\n" + link,
+          from, to: [invite.data.email], ...content,
         }),
         signal: AbortSignal.timeout(5000),
       });

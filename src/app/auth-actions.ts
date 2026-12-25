@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { authenticated, authConfig, database } from "@/lib/supabase";
+import { tenantContext } from "@/lib/context";
 import { sameSitePath } from "@/lib/paths";
 
 export async function signOut() {
@@ -19,7 +20,9 @@ export async function acceptInvitation(form: FormData) {
   const { db } = await authenticated(next);
   const { data, error } = await db.rpc("accept_invite", { iid: invite.data, signature: signature.data });
   if (error || typeof data !== "string") redirect("/accept-invitation?error=invalid");
-  redirect("/onboarding?company=" + encodeURIComponent(data));
+  const { grants, regionScope } = await tenantContext(data);
+  const destination = grants.some(g=>g.role==="corporate_admin") ? "/onboarding" : regionScope || grants.some(g=>g.role!=="employee") ? "/manage" : "/learn";
+  redirect(destination + "?company=" + encodeURIComponent(data) + "&result=invitation-accepted");
 }
 
 export async function enrollMfa() {

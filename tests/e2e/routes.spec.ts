@@ -25,3 +25,14 @@ test("landing and authentication layouts fit a narrow viewport", async ({ page }
   await expect(page.getByLabel("Company name")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test("confirmation screens are clear and omit the submitted form",async ({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  for(const route of ["/forgot-password?sent=1","/register?sent=1"]){
+    await page.goto(route);
+    await expect(page.getByRole("heading",{name:"Check your email"})).toBeVisible();
+    await expect(page.getByRole("link",{name:"Back to sign in"})).toBeVisible();
+    await expect(page.getByLabel("Work email")).toHaveCount(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+});

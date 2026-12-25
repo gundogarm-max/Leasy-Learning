@@ -41,6 +41,7 @@ test("password registration, email verification, wizard, invalid login and recov
   await expect(page.getByRole("status").filter({hasText:"Check your email"})).toBeVisible();
   await page.goto(await mailLink(recipient,"signup"));
   await page.getByRole("button",{name:"Activate company"}).click();
+  await page.getByLabel("Company website (optional)").fill("www.example.test");
   await page.getByLabel("Business address").fill("100 Fictional Avenue");
   await page.getByLabel("Primary operating states").fill("California");
   await page.getByRole("button",{name:"Save and continue"}).click();
@@ -60,6 +61,7 @@ test("password registration, email verification, wizard, invalid login and recov
   await page.getByRole("link",{name:"Forgot password?"}).click();
   await page.getByLabel("Work email").fill(recipient);
   await page.getByRole("button",{name:"Send reset link"}).click();
+  await expect(page.getByRole("heading",{name:"Check your email"})).toBeVisible();
   await page.goto(await mailLink(recipient,"recovery"));
   await page.getByLabel("New password").fill(replacement);
   await page.getByRole("button",{name:"Update password"}).click();
