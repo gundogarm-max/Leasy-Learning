@@ -1,0 +1,25 @@
+# Phase 2: master administration and course content
+
+**Approved to start:** December 24, 2026. Owner approved after the Phase 1 onboarding and branding walkthrough.
+**Status:** In progress. This first increment introduces the catalog database foundation on a feature branch. Do not apply the migration to production until isolated upgrade testing and a release review are complete.
+
+## Deliverables and exit criteria
+
+| Increment | Scope | Evidence required |
+|---|---|---|
+| 2A — foundation | Versioned categories, courses, locale versions, modules, lessons, scripts, video metadata, lifecycle evidence, staff-only authoring RPCs | Migration upgrade on an isolated database, staff MFA and tenant isolation tests, no existing rows changed |
+| 2B — master content workspace | Replace the planned /admin/content placeholder with protected lists, forms, draft editing and preview; status filters, clear action confirmations, accessible mobile layouts | Verified staff creates a draft, edits/reorders content, submits, requests changes, and reviews an independent author's general course |
+| 2C — source intake | Inventory all original training folders, map scripts to lessons, locales, roles and categories; track source ownership, editorial review and filming status | Source register reconciles to actual files; any missing folder or unknown jurisdiction is flagged, never fabricated |
+| 2D — compliance review | Agree qualified reviewer authority, review evidence and applicable jurisdictions; add approved expert gate and review evidence | Regulated content cannot be approved or published without the validated evidence; no legal accreditation assertions |
+| 2E — publication controls | Complete version workflow, new revision cloning, archive, audit trail, read-only published preview and role checks | Approved version cannot be rewritten; one active publication per course/locale; historical material persists |
+| 2F — acceptance | Isolated staging verification, mobile and desktop review, regression checks and owner sign-off | No automatic production email or tenant mutation; Phase 2 sign-off required before Phase 3 |
+
+## First increment decisions
+
+- Use the Phase 1 content-admin and super-admin staff grants and AAL2 MFA; verified email also required. All catalog reads are restricted to those staff. Tenant access (even for published records) is intentionally withheld until Phase 4 entitlement integration.
+- Use normalized stable course identities and sequential version numbers per locale. One published version per course and locale. For this increment later revisions are new drafts, not cloned; editing titles/order, removing draft items and cloning are planned for the workspace increment.
+- Draft -> review requires a script for every lesson and at least one lesson per module. Review -> draft records rework; review -> approved requires an independent staff reviewer who has never edited the current version; approved -> published -> archived. Approved/published source fields cannot be edited through application RPCs. Archiving retains the content. Publication here is a catalog lifecycle state, not learner visibility or video playback.
+- Regulated content needs jurisdiction tags and cannot advance beyond review until a qualified expert-review evidence policy is defined and implemented. The regulated flag requires editorial classification; there is no automated legal determination.
+- Video references, transcripts, captions and downloads are draft metadata only. No provider access, public playback, signed URL, or video upload is implemented. Store non-secret identifiers, not credentials or expiring URLs. Employee progress and assessments remain in Phases 4 and 5.
+
+See [the initial source inventory](PHASE_2_SOURCE_INVENTORY.md). No production migrations, scripts, customer records or invitation actions are part of this first increment.

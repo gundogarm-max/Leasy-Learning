@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
-const migrations = await Promise.all(["202612080001_foundation.sql","202612080002_phase_one.sql"].map(
+const migrations = await Promise.all(["202612080001_foundation.sql","202612080002_phase_one.sql","202612240003_phase_two_catalog.sql"].map(
   (file) => readFile(new URL("../migrations/"+file, import.meta.url), "utf8")));
 const ids = Object.fromEntries([
   "admin", "regional", "manager", "employee", "sales", "otherSales", "super", "approver", "content",
@@ -226,4 +226,88 @@ test("regional assignments, company switching, suspension and role escalation ar
   await as("manager");
   assert.deepEqual((await db.query("select id from companies")).rows.map(x=>x.id),[ids.external]);
   assert.deepEqual((await db.query("select id from properties")).rows.map(x=>x.id),[ids.externalProperty]);
+});
+
+test("catalog authoring is MFA-gated, independently reviewed, versioned and frozen after submission", async (t) => {
+  const { db, as } = await setup(t);
+  const id = async (query, params=[]) => (await db.query(query,params)).rows[0].id;
+  const transition = (vid,state,note="Fictional review decision") =>
+    db.query("select catalog_transition($1,$2,$3)",[vid,state,note]);
+  await as("content","aal1");
+  await assert.rejects(db.query("select catalog_create_category('general','General')"),/insufficient_privilege/);
+  await as("content");
+  const category = await id("select catalog_create_category('general','General') as id");
+  const draft = (locale="en-US",regulated=false,jurisdictions=[]) => id(
+    "select catalog_create_draft($1,'sample-course',$2,'Fictional training','Test description',$3,$4::text[]) as id",
+    [category,locale,regulated,jurisdictions]);
+  const v1=await draft();
+  await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
+  const module=await id("select catalog_add_module($1,1,'Introduction') as id",[v1]);
+  await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
+  const lesson=await id("select catalog_add_lesson($1,1,'First lesson',true,120,false) as id",[module]);
+  await assert.rejects(transition(v1,"review"),/catalog_content_incomplete/);
+  await db.query("select catalog_save_script($1,'Fictional script','fixture')",[lesson]);
+  await db.query("select catalog_save_video($1,'fictional-asset','Transcript','captions','download')",[lesson]);
+  await assert.rejects(transition(v1,"published"),/catalog_invalid_transition/);
+  await transition(v1,"review");
+  await assert.rejects(db.query("select catalog_save_script($1,'Changed script',null)",[lesson]),/catalog_version_not_draft/);
+  await assert.rejects(db.query("update course_versions set state='published' where id=$1",[v1]),/permission denied/);
+  await assert.rejects(transition(v1,"approved"),/catalog_independent_review_required/);
+  await as("super");
+  await transition(v1,"approved");
+  await transition(v1,"published");
+  const current=(await db.query("select state,version_number,published_at from course_versions where id=$1",[v1])).rows[0];
+  assert.equal(current.state,"published");
+  assert.equal(current.version_number,1);
+  assert(current.published_at);
+  await assert.rejects(db.query("select catalog_add_module($1,2,'Another module')",[v1]),/catalog_version_not_draft/);
+  await assert.rejects(db.query("delete from course_scripts where lesson_id=$1",[lesson]),/permission denied/);
+  assert.deepEqual((await db.query("select to_state from catalog_review_events where version_id=$1 order by created_at",[v1])).rows.map(r=>r.to_state),["review","approved","published"]);
+  await as("content");
+  const v2=await draft();
+  const es=await draft("es-US");
+  assert.equal((await db.query("select version_number from course_versions where id=$1",[v2])).rows[0].version_number,2);
+  assert.equal((await db.query("select version_number from course_versions where id=$1",[es])).rows[0].version_number,1);
+  // The original stays intact while later revisions are authored.
+  assert.equal((await db.query("select script_text from course_scripts where lesson_id=$1",[lesson])).rows[0].script_text,"Fictional script");
+  await as("super");
+  await transition(v1,"archived");
+  assert.equal((await db.query("select state from course_versions where id=$1",[v1])).rows[0].state,"archived");
+  assert.equal((await db.query("select script_text from course_scripts where lesson_id=$1",[lesson])).rows[0].script_text,"Fictional script");
+  for (const role of ["admin","regional","manager","employee","sales","otherSales"]) {
+    await as(role);
+    assert.equal((await db.query("select id from course_versions")).rows.length,0,role);
+    assert.equal((await db.query("select script_text from course_scripts")).rows.length,0,role);
+    await assert.rejects(db.query("select catalog_create_category('not-allowed','No')"),/insufficient_privilege/);
+    await assert.rejects(transition(v1,"published"),/insufficient_privilege/);
+  }
+  await as("content","aal1");
+  assert.equal((await db.query("select id from course_versions")).rows.length,0);
+  await as(null);
+  await db.exec("set role anon");
+  await assert.rejects(db.query("select * from course_versions"),/permission denied/);
+  await assert.rejects(db.query("select catalog_create_category('anon','Anonymous')"),/permission denied/);
+});
+
+test("regulated catalog approval fails closed and rework retains editor and review evidence", async (t) => {
+  const { db, as }=await setup(t);
+  const id=async (q,p=[]) => (await db.query(q,p)).rows[0].id;
+  await as("content");
+  const c=await id("select catalog_create_category('compliance','Compliance') as id");
+  await assert.rejects(db.query("select catalog_create_draft($1,'regulated','en-US','Fictional regulated content','',true,'{}')",[c]),/check constraint/);
+  const v=await id("select catalog_create_draft($1,'regulated','en-US','Fictional regulated content','',true,ARRAY['US']) as id",[c]);
+  const m=await id("select catalog_add_module($1,1,'Fictional module') as id",[v]);
+  const l=await id("select catalog_add_lesson($1,1,'Fictional lesson',true,60,true) as id",[m]);
+  await db.query("select catalog_save_script($1,'Not actual legal guidance',null)",[l]);
+  await db.query("select catalog_transition($1,'review','Ready for review')",[v]);
+  await as("super");
+  await assert.rejects(db.query("select catalog_transition($1,'approved','No expert policy yet')",[v]),/catalog_expert_review_required/);
+  await db.query("select catalog_transition($1,'draft','Needs expert input')",[v]);
+  await db.query("select catalog_save_script($1,'Revised fictional content',null)",[l]);
+  await db.query("select catalog_transition($1,'review','Revised for review')",[v]);
+  await as("approver");
+  await assert.rejects(db.query("select catalog_transition($1,'approved','Still blocked')",[v]),/catalog_expert_review_required/);
+  assert.equal((await db.query("select state from course_versions where id=$1",[v])).rows[0].state,"review");
+  assert.equal((await db.query("select count(*)::int as n from catalog_version_editors where version_id=$1",[v])).rows[0].n,2);
+  assert.equal((await db.query("select count(*)::int as n from catalog_review_events where version_id=$1",[v])).rows[0].n,3);
 });

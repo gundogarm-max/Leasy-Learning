@@ -14,6 +14,10 @@ The [baseline migration](../supabase/migrations/202612080001_foundation.sql) def
 
 The compatibility views use invoker security and preserve deployed identifiers. Audit events retain the baseline bigint key. New business entities generally use UUIDs. Status and employment history are append-only for application actors. Cross-tenant organization relationships are constrained even for a privileged writer.
 
+## Phase 2 catalog foundation (proposed migration on feature branch)
+
+The new forward migration defines categories, stable courses, locale versions, ordered modules and lessons, version-bound scripts and video metadata, editor identities and review events. Every catalog table uses staff-only RLS; all mutations use role-checking transactional RPCs. Learner entitlement access is not introduced yet. Regulated publication remains blocked pending qualified review policy. See [Phase 2 plan](PHASE_2_PLAN.md).
+
 ## Proposed later relations
 
 - **Catalog.** `course_categories → courses → course_versions → course_modules → lessons`. Bind `video_assets` and `course_scripts` to immutable versioned lessons. Each locale version supports transcripts, captions, downloads, microlearning, minimum duration, trainer interaction and federal, state and local jurisdiction tags. Version states are draft, review, approved, published and archived. Require signed expert review with identity, review scope and date for regulated publication.
