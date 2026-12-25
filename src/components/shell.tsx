@@ -29,7 +29,8 @@ export function Shell({ scope, links, title, description, current, variant, prop
 
 export function Notice({ result }: { result?: string }) {
   if (!result) return null;
-  return result === "saved" ? <p className="notice" role="status">Changes saved.</p> :
+  const messages: Record<string,string> = {saved:"Changes saved.", "company-saved":"Company details saved. Set up your first property.", "property-saved":"Property created. Invite your team or finish onboarding.", "onboarding-complete":"Setup complete! Your company workspace is ready.", "email-verified":"Email verified. Activate your company to continue.", "invitation-accepted":"Invitation accepted. Welcome to your company!"};
+  return messages[result] ? <p className="notice" role="status">{messages[result]}</p> :
     <p className="notice error" role="alert">Could not apply the change. Check the fields and your access, then try again.</p>;
 }
 
