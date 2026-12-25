@@ -44,7 +44,7 @@ export function TeamInvitations({slug,properties,rows,error,corporate}:{
       </select></label>
       <button disabled={pending||!properties.length}>{pending?"Working…":"Send invitation"}</button>
     </form>
-    {notice && <p className={notice.sent?"notice":"notice error"} role={notice.sent?"status":"alert"}>{notice.message}</p>}
+    {notice && <p className={notice.sent||notice.message==="Invitation revoked."?"notice":"notice error"} role={notice.sent||notice.message==="Invitation revoked."?"status":"alert"}>{notice.message}</p>}
     <h2>Invitation history</h2>
     <p className="muted">Sent means accepted by the email provider, not confirmed inbox delivery.</p>
     {error && <p role="alert">Some invitation status information is unavailable. Refresh to retry.</p>}
