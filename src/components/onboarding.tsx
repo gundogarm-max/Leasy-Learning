@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { activateRegistration, saveOnboarding, inviteManager } from "@/app/onboarding-actions";
+import { activateRegistration, saveOnboarding } from "@/app/onboarding-actions";
 import { tenantContext } from "@/lib/context";
 import { workspaces } from "@/lib/workspaces";
+import { TeamInvitations } from "./team-invitations";
+import { invitationHistory } from "@/lib/invitation-history";
 import { Shell, Panel, Notice } from "./shell";
 
 export async function Onboarding({ step, slug, result }: {step:string;slug?:string;result?:string}) {
@@ -30,6 +32,7 @@ export async function Onboarding({ step, slug, result }: {step:string;slug?:stri
     ...((settings?.onboarding_step ?? 0)>=2 ? [{label:"Team",href:"/onboarding/team"+context}] : [])];
   const action = saveOnboarding.bind(null,slug);
   const properties = step === "team" ? (await db.from("properties").select("id,name").eq("company_id",company.id).eq("active",true)).data ?? [] : [];
+  const history = step === "team" ? await invitationHistory(slug) : {rows:[],error:false};
   return <Shell scope={company.name} title="Company onboarding" links={pages}>
     <Notice result={result} />
     {step === "company" && <Panel title="Company details"><form action={action}>
@@ -49,13 +52,7 @@ export async function Onboarding({ step, slug, result }: {step:string;slug?:stri
       <label>Property address<input name="address" required /></label><button>Save and continue</button>
     </form></Panel>}
     {step === "team" && <Panel title="Finish setup"><p>Send team invitations now or return to the workspace to add people later.</p>
-      <Link href={"/app/"+slug+"/manage/invitations"}>Invite employees</Link>
-      {properties.length>0 && <form action={inviteManager.bind(null,slug)}>
-        <label>Manager email<input name="email" type="email" required /></label>
-        <label>Manager role<select name="role"><option value="property_manager">Property manager</option><option value="regional_manager">Regional manager</option></select></label>
-        <label>Property<select name="property">{properties.map(({id,name})=><option value={id} key={id}>{name}</option>)}</select></label>
-        <button className="soft">Queue manager invitation</button>
-      </form>}
+      <TeamInvitations slug={slug} properties={properties} rows={history.rows} error={history.error} corporate />
       <form action={action}><input type="hidden" name="step" value="team" /><button>Finish onboarding</button></form>
     </Panel>}
   </Shell>;
