@@ -9,7 +9,7 @@ test("primary public routes and anonymous protected redirects", async ({ page })
     await page.goto(path);
     await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
   }
-  for (const path of ["/admin/users","/admin/content","/platform/content","/sales/leads","/manage/employees","/learn/library","/onboarding/company"]) {
+  for (const path of ["/admin/users","/admin/content","/admin/content?version=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&preview=1","/platform/content","/sales/leads","/manage/employees","/learn/library","/onboarding/company"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
   }
@@ -51,4 +51,44 @@ test("approved logo renders on dark and light backgrounds", async ({page}) => {
   await expect(light).toBeVisible();
   await expect(light).toHaveJSProperty("naturalWidth", 200);
   await expect(page.locator(".auth-card .brand-logo-dark")).toBeHidden();
+});
+
+test("fictional lesson preview is mobile-safe and follows optional knowledge-check placement",async({page})=>{
+  await page.setViewportSize({width:320,height:800});
+  await page.goto("/demo/lesson");
+  await expect(page.getByRole("heading",{name:"Leasing essentials",exact:true}).first()).toBeVisible();
+  await expect(page.getByText("Sample course · fictional content")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Play simulated video"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button",{name:"Play simulated video"}).click();
+  await expect(page.getByRole("button",{name:"Pause simulated video"})).toBeVisible();
+  await page.getByRole("button",{name:"Pause simulated video"}).click();
+  await page.getByRole("button",{name:"Preview next checkpoint"}).click();
+  await expect(page.getByText("Video paused at 0:30")).toBeVisible();
+  await expect(page.getByRole("button",{name:"Check answer"})).toBeDisabled();
+  await page.getByRole("radio",{name:"Welcome them warmly and offer assistance"}).check();
+  await page.getByRole("button",{name:"Check answer"}).click();
+  await expect(page.getByRole("status")).toContainText("Correct!");
+  await page.getByRole("button",{name:"Continue"}).click();
+  await expect(page.getByRole("button",{name:"Pause simulated video"})).toBeVisible();
+  await page.getByRole("button",{name:"Preview next checkpoint"}).click();
+  await expect(page.getByText("End of lesson",{exact:true})).toBeVisible();
+  await page.getByRole("radio",{name:"Interrupt with the next topic"}).check();
+  await page.getByRole("button",{name:"Check answer"}).click();
+  await expect(page.getByRole("status")).toContainText("Not quite.");
+  await page.getByRole("button",{name:"Continue"}).click();
+  await expect(page.getByRole("heading",{name:"Practice active listening"})).toBeVisible();
+  // Lesson without any quiz moves directly to the next lesson.
+  await page.getByRole("button",{name:"Preview next checkpoint"}).click();
+  await expect(page.getByRole("heading",{name:"Closing the conversation"})).toBeVisible();
+  await page.getByRole("button",{name:"Preview next checkpoint"}).click();
+  await page.getByRole("radio",{name:"Summarize the next step together"}).check();
+  await page.getByRole("button",{name:"Check answer"}).click();
+  await page.getByRole("button",{name:"Continue"}).click();
+  await expect(page.getByRole("heading",{name:"Preview complete"})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole("button",{name:"Preview again"}).click();
+  await expect(page.getByRole("button",{name:"Play simulated video"})).toBeVisible();
+  await page.setViewportSize({width:1280,height:800});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
 });

@@ -30,3 +30,10 @@ See [the source intake status](PHASE_2_SOURCE_INVENTORY.md). No production migra
 - Staff-only catalog workspace at /admin/content: list/filter, editable drafts, module and lesson order, script and video metadata, question editing/order, and lifecycle decisions. Published and submitted content is read-only; all mutations use the draft lock and RPCs. No source content or generated course data seeded.
 - Video-first learner experience should minimize navigation, use a focused player and concise inline knowledge checks, and resume directly after an answer. No forced quiz on lessons without questions. No provider chosen or upload enabled.
 - Remaining: revision cloning and optimistic edit conflict checks, authenticated staging and mobile verification, source intake, regulated approval evidence, learner player and scoring.
+
+## 2B learner-experience preview (owner approved)
+
+- Staff can preview a saved course version using the same ordered modules, lessons and optional questions: timed pause, simultaneous questions in authored order, end-of-video and end-of-course. It automatically resumes the same simulated video after a timed knowledge check and omits empty checks.
+- Public /demo/lesson is deliberately fictional, noindex and independent of the database. It provides a reproducible desktop/mobile UI walkthrough with absolutely no private catalog, employee records, real video, or recorded answers.
+- Both previews use a local simulated clock and a preview-only checkpoint control. Unknown video durations are visibly estimated; invalid known cues produce a staff-visible warning and are omitted from the preview. The actual learner player, entitlement, secure media, progress persistence, captions and assessment rules are later-phase deliverables. No migration or external provider access is added for this increment.
+- Acceptance: pure flow tests plus browser tests for mobile, pause/feedback/resume, optional placement, restart and anonymous access protection. Authenticated catalog preview verification still requires isolated staging.

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { staffContext } from "@/lib/context";
 import { Shell, Panel } from "@/components/shell";
 import type { Database } from "@/lib/database-types";
+import { LessonPreview } from "@/components/lesson-preview";
 import { CatalogForm, QuestionPlacement, QuestionPreview } from "./catalog-form";
 type Row<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
 const states=["draft","review","approved","published","archived"];
@@ -40,7 +41,7 @@ function QuestionFields({q,lessons}:{q?:Row<"catalog_questions">;lessons:Row<"le
     <QuestionPlacement initial={q?.lesson_id?(q.cue_seconds?"timed":"video-end"):"course"} lessonId={q?.lesson_id??""} cue={q?.cue_seconds??null} lessons={lessons}/>
   </>;
 }
-export default async function ContentPage({searchParams}:{searchParams:Promise<{version?:string;state?:string}>}){
+export default async function ContentPage({searchParams}:{searchParams:Promise<{version?:string;state?:string;preview?:string}>}){
   const {db,roles}=await staffContext(path);
   if(!roles.has("content_admin")&&!roles.has("super_admin")) redirect("/access-denied");
   const params=await searchParams;
@@ -78,9 +79,17 @@ export default async function ContentPage({searchParams}:{searchParams:Promise<{
   const [scripts,media]=lessonIds.length?await Promise.all([db.from("course_scripts").select("*").in("lesson_id",lessonIds),db.from("video_assets").select("*").in("lesson_id",lessonIds)]):[{data:[],error:null},{data:[],error:null}];
   if(scripts.error||media.error||!scripts.data||!media.data)return frame(<p className="notice error" role="alert">Could not load lesson materials.</p>);
   const scriptRows=scripts.data,videoRows=media.data;
+  if(params.preview==="1"){
+    const previewLessons=modules.data.flatMap(m=>lessons.filter(l=>l.module_id===m.id).map(l=>{
+      const asset=videoRows.find(a=>a.lesson_id===l.id);
+      return {id:l.id,title:l.title,module:m.title,measuredSeconds:asset?.measured_duration_seconds??null,minimumSeconds:l.minimum_duration_seconds,mediaReady:asset?.ready??false};
+    }));
+    const previewQuestions=questions.data.map(q=>({id:q.id,lessonId:q.lesson_id,cueSeconds:q.cue_seconds,position:q.position,prompt:q.prompt,options:q.options,correctIndex:q.correct_index,explanation:q.explanation}));
+    return frame(<><Link href={path+"?version="+vid}>← Return to editor</Link><LessonPreview key={vid} title={v.title} lessons={previewLessons} questions={previewQuestions}/></>,"Course preview");
+  }
   const transitions:Record<string,string[]>={draft:["review"],review:["draft","approved"],approved:["published"],published:["archived"]};
   return frame(<div className="catalog-layout">
-    <Link href={path}>← All course versions</Link><div className="catalog-intro"><div className="catalog-heading"><h2>{v.title}</h2>{status(v.state)}</div><p>{v.locale} · Version {v.version_number} · {lessons.length} lessons · {questions.data.length} questions</p><p>{draft?"Draft content is private and editable; videos and questions are optional during authoring.":"This version is locked. Review its content or use an available lifecycle action."}</p></div>
+    <div className="catalog-preview-links"><Link href={path}>← All course versions</Link><Link className="button" href={path+"?version="+vid+"&preview=1"}>Preview learner experience</Link></div><div className="catalog-intro"><div className="catalog-heading"><h2>{v.title}</h2>{status(v.state)}</div><p>{v.locale} · Version {v.version_number} · {lessons.length} lessons · {questions.data.length} questions</p><p>{draft?"Draft content is private and editable; videos and questions are optional during authoring.":"This version is locked. Review its content or use an available lifecycle action."}</p></div>
     <div className="catalog-progress"><span>{scriptRows.length}/{lessons.length} scripts</span><span>{videoRows.filter(a=>a.ready).length}/{lessons.length} videos marked ready</span><span>{questions.data.length} optional questions</span></div>
     <Panel title="Course details">{draft?<CatalogForm op="overview" label="Save details" hidden={{vid}}><Overview v={v}/></CatalogForm>:<><p>{v.description||"No description."}</p><p>{v.regulated?"Regulated content":"General training"} {v.jurisdictions.join(", ")}</p></>}</Panel>
     <Panel title="Modules and lessons">{modules.data.map((m,mi)=>{const moduleLessons=lessons.filter(l=>l.module_id===m.id);return <details className="catalog-section" key={m.id}><summary>{mi+1}. {m.title} <span className="muted">({moduleLessons.length} lessons)</span></summary>
