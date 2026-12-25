@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPreviewPlan, initialPreviewState, previewReducer, type PreviewLesson, type PreviewQuestion } from "./lesson-preview";
+import { buildPreviewPlan, initialPreviewState, previewReducer, type PreviewLesson, type PreviewQuestion } from "../../src/lib/lesson-preview";
 const lesson=(id:string,measuredSeconds:number|null=60):PreviewLesson=>({id,title:id,module:"Module",measuredSeconds,minimumSeconds:0,mediaReady:false});
 const question=(id:string,lessonId:string|null,cueSeconds:number|null,position:number):PreviewQuestion=>({id,lessonId,cueSeconds,position,prompt:id,options:["Yes","No"],correctIndex:1,explanation:"Feedback"});
 describe("lesson preview plan",()=>{
