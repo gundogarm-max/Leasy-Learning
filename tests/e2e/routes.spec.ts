@@ -36,3 +36,19 @@ test("confirmation screens are clear and omit the submitted form",async ({page})
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 });
+
+
+test("approved logo renders on dark and light backgrounds", async ({page}) => {
+  await page.setViewportSize({width: 320, height: 800});
+  await page.goto("/");
+  const dark = page.locator(".landing-header .brand-logo-dark");
+  await expect(dark).toBeVisible();
+  await expect(dark).toHaveJSProperty("naturalWidth", 200);
+  await expect(page.locator(".landing-header .brand-logo-light")).toBeHidden();
+  await expect(page.getByRole("heading", {name: "From onboarding to ongoing."})).toBeVisible();
+  await page.goto("/login");
+  const light = page.locator(".auth-card .brand-logo-light");
+  await expect(light).toBeVisible();
+  await expect(light).toHaveJSProperty("naturalWidth", 200);
+  await expect(page.locator(".auth-card .brand-logo-dark")).toBeHidden();
+});

@@ -12,6 +12,6 @@
 | Use typed provider boundaries | Stripe, Bunny Stream and OpenAI have no configured phase-one adapters. Resend's adapter requires deployment credentials. |
 | Preserve pre-existing onboarding components | Canonical routes use guarded compatibility pages for early sales conversion and initial staff invitations. Rich CRM and property administration remain scheduled later. |
 | Regulated training review | Confirm review authority, trainer interaction evidence, statutory wording, retention and jurisdictions before designing publication gates. |
-| Public contacts and branding | Use a temporary wordmark. Confirm the approved external contact channel, logo and pricing before launch. |
+| Public contacts and branding | Approved original Leasy logo recreation and navy/violet/blue palette on December 24, 2026. External contact channel and pricing remain to be confirmed before launch. |
 
 The workspace lacked a Git checkout, source scripts and provider credentials. Docker storage blocked the full local Supabase image and a smaller PostgreSQL image. Native PostgreSQL, Supabase Auth, PostgREST and Mailpit supported a passing local walkthrough. Resend delivery verification remains a release gate.

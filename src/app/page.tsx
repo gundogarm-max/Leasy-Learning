@@ -16,8 +16,8 @@ export default function Home() {
     <main id="main" className="landing-width">
       <section className="hero">
         <div>
-          <p className="eyebrow">For multifamily property teams</p>
-          <h1>Better training for the teams <em>behind every community.</em></h1>
+          <p className="eyebrow">Training for property management teams</p>
+          <h1>From onboarding <em>to ongoing.</em></h1>
           <p>Give every property a clear way to onboard employees, manage access and prepare their team for the work ahead.</p>
           <Link href="/register" className="button">Start your 14-day trial <ArrowRight size={18} aria-hidden /></Link>
         </div>
@@ -27,6 +27,6 @@ export default function Home() {
         {features.map(({ title, text, Icon }) => <article key={title}><span className="feature-icon"><Icon size={21} aria-hidden /></span><h2>{title}</h2><p>{text}</p></article>)}
       </section>
     </main>
-    <footer className="landing-width footer"><Brand /><span>Training for multifamily property management</span></footer>
+    <footer className="landing-width footer"><Brand /><span>Training for property management teams</span></footer>
   </>;
 }

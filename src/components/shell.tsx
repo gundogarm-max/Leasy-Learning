@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Bell, ChevronDown } from "lucide-react";
 import { signOut } from "@/app/auth-actions";
 
 export function Brand() {
-  return <Link className="brand" href="/" aria-label="Leasy Learning home">LEASY <span>LEARNING</span></Link>;
+  return <Link className="brand" href="/" aria-label="Leasy Learning home"><Image className="brand-logo brand-logo-light" src="/brand/leasy-navy.svg" alt="" width={144} height={46} unoptimized /><Image className="brand-logo brand-logo-dark" src="/brand/leasy-white.svg" alt="" width={144} height={46} unoptimized /></Link>;
 }
 
 export function Shell({ scope, links, title, description, current, variant, propertyContext, children }: {
