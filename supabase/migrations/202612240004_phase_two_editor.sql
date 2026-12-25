@@ -121,7 +121,7 @@ end $$;
 -- Questions are optional. If a video has timed questions, a verified duration
 -- must place each question before the end of that video at approval/publication.
 create function catalog_private.validate_question_cues() returns trigger
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
   if new.state in ('approved','published') and new.state is distinct from old.state
     and exists(select 1 from public.catalog_questions q left join public.video_assets a on a.lesson_id=q.lesson_id
@@ -129,7 +129,7 @@ begin
       and (a.measured_duration_seconds is null or q.cue_seconds>=a.measured_duration_seconds))
     then raise exception 'catalog_invalid_question_cue' using errcode='23514'; end if;
   return new;
-end $;
+end $$;
 revoke all on function catalog_private.validate_question_cues() from public,anon,authenticated,service_role;
 create trigger catalog_validate_question_cues before update of state on public.course_versions
   for each row execute function catalog_private.validate_question_cues();
