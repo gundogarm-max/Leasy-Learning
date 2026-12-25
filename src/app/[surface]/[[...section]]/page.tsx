@@ -66,11 +66,23 @@ export default async function SurfacePage({ params, searchParams }: {
       const { user } = await authenticated("/reset-password");
       if (!await canRecoverPassword(user.id)) redirect("/forgot-password");
     }
+    if (query.sent === "1" && (mode === "register" || mode === "forgot-password")) {
+      const signup = mode === "register";
+      return <main className="auth-card auth-confirmation"><Brand />
+        <div role="status" className="confirmation-message">
+          <div className="confirmation-symbol" aria-hidden="true">✓</div>
+          <h1>Check your email</h1>
+          <p>{signup ? "Registration request received. Check your inbox for a verification link to finish creating your account." : "Password reset requested. If an account exists with that email, we’ll send a link to reset your password."}</p>
+          <p className="muted">Check your spam or junk folder if you do not see the message. Open the link in this same browser.</p>
+        </div>
+        <Link className="button" href={"/login?next="+encodeURIComponent(next)}>Back to sign in</Link>
+        <Link href={"/"+mode+(signup?"?next="+encodeURIComponent(next):"")}>Use a different email or try again</Link>
+      </main>;
+    }
     return <main className="auth-card"><Brand /><h1>{invited && mode === "register" ? "Join your company" : entry.title}</h1>
       {!configured && <p role="status">Authentication is unavailable until the development service is configured.</p>}
-      {query.sent && <p role="status">{mode === "register" ? "Check your email to verify your account." : "If the account exists, a reset link will arrive shortly."}</p>}
-      {query.reset && <p role="status">Password updated. Sign in with your new password.</p>}
-      {query.error && <p role="alert">{mode === "login" ? "Sign-in failed. Check your credentials and that your email is verified." : "The request could not be completed. Try again."}</p>}
+      {query.reset === "1" && mode==="login" && <p className="notice" role="status">Password updated. Sign in with your new password.</p>}
+      {query.error && <p className="notice error" role="alert">{query.error==="link" ? "This verification or recovery link is no longer valid. Request a new link and open it in the same browser." : mode === "login" ? "Sign-in failed. Check your email and password, and confirm that your email is verified." : mode==="forgot-password" ? "Enter a valid email address and try again." : mode==="reset-password" ? "Use a password of at least 12 characters and try again." : "Could not complete registration. Check your email, workspace name and password, then try again."}</p>}
       <PasswordForm mode={mode} action={entry.action} next={next} invited={invited} configured={configured} />
       {mode === "login" && <><Link href="/forgot-password">Forgot password?</Link>
         <Link href={"/register" + (invited ? "?next="+encodeURIComponent(next) : "")}>Create an account</Link></>}
