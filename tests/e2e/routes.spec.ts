@@ -9,7 +9,7 @@ test("primary public routes and anonymous protected redirects", async ({ page })
     await page.goto(path);
     await expect(page.getByRole("heading",{name:heading,exact:true})).toBeVisible();
   }
-  for (const path of ["/admin/users","/sales/leads","/manage/employees","/learn/library","/onboarding/company"]) {
+  for (const path of ["/admin/users","/admin/content","/platform/content","/sales/leads","/manage/employees","/learn/library","/onboarding/company"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login(?:\?|$)/);
   }

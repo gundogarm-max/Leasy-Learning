@@ -23,3 +23,10 @@
 - Video references, transcripts, captions and downloads are draft metadata only. General approval/publication requires all lessons to have ready media metadata (measured duration, rights confirmation, verified captions and transcript); this is an internal readiness assertion, not provider verification. Qualified review evidence, references, quiz drafts, import batches, optimistic editing revisions and snapshot digests remain planned in 2B–2E. No provider access, public playback, signed URL, or video upload is implemented. Store non-secret identifiers, not credentials or expiring URLs. Employee progress and assessments remain in Phases 4 and 5.
 
 See [the source intake status](PHASE_2_SOURCE_INVENTORY.md). No production migrations, scripts, customer records or invitation actions are part of this first increment.
+
+## 2B implementation decisions
+
+- Optional multiple-choice knowledge checks are authorable before production videos exist. Placement can be end of course, end of an individual lesson video, or a timed pause in that video; zero questions is valid. Question timing is validated against verified video duration at approval. Delivery, playback pause/resume, learner feedback and scoring are later-phase work, not present in this editor.
+- Staff-only catalog workspace at /admin/content: list/filter, editable drafts, module and lesson order, script and video metadata, question editing/order, and lifecycle decisions. Published and submitted content is read-only; all mutations use the draft lock and RPCs. No source content or generated course data seeded.
+- Video-first learner experience should minimize navigation, use a focused player and concise inline knowledge checks, and resume directly after an answer. No forced quiz on lessons without questions. No provider chosen or upload enabled.
+- Remaining: revision cloning and optimistic edit conflict checks, authenticated staging and mobile verification, source intake, regulated approval evidence, learner player and scoring.

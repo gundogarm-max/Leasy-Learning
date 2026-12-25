@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
-const migrations = await Promise.all(["202612080001_foundation.sql","202612080002_phase_one.sql","202612240003_phase_two_catalog.sql"].map(
+const migrations = await Promise.all(["202612080001_foundation.sql","202612080002_phase_one.sql","202612240003_phase_two_catalog.sql","202612240004_phase_two_editor.sql"].map(
   (file) => readFile(new URL("../migrations/"+file, import.meta.url), "utf8")));
 const ids = Object.fromEntries([
   "admin", "regional", "manager", "employee", "sales", "otherSales", "super", "approver", "content",
@@ -316,4 +316,51 @@ test("regulated catalog approval fails closed and rework retains editor and revi
   assert.equal((await db.query("select state from course_versions where id=$1",[v])).rows[0].state,"review");
   assert.equal((await db.query("select count(*)::int as n from catalog_version_editors where version_id=$1",[v])).rows[0].n,2);
   assert.equal((await db.query("select count(*)::int as n from catalog_review_events where version_id=$1",[v])).rows[0].n,3);
+});
+
+test("draft structure editing and optional flexible question placement are protected", async (t)=>{
+  const {db,as}=await setup(t);
+  const id=async(q,p=[])=>(await db.query(q,p)).rows[0].id;
+  await as("content");
+  const c=await id("select catalog_create_category('editor','Editor') as id");
+  const v=await id("select catalog_create_draft($1,'editor-course','en-US','Draft','',false,'{}') as id",[c]);
+  await db.query("select catalog_update_draft($1,'Revised','Description',false,'{}')",[v]);
+  const m=await id("select catalog_add_module($1,1,'Module') as id",[v]);
+  const m2=await id("select catalog_add_module($1,2,'Second') as id",[v]);
+  await db.query("select catalog_change_item($1,'module',$2,'up')",[v,m2]);
+  assert.deepEqual((await db.query("select id from course_modules where version_id=$1 order by position",[v])).rows.map(r=>r.id),[m2,m]);
+  await db.query("select catalog_change_item($1,'module',$2,'remove')",[v,m2]);
+  await db.query("select catalog_edit_module($1,'Edited module')",[m]);
+  const l=await id("select catalog_add_lesson($1,1,'Lesson',true,0,false) as id",[m]);
+  const l2=await id("select catalog_add_lesson($1,2,'Second lesson',true,0,false) as id",[m]);
+  await db.query("select catalog_change_item($1,'lesson',$2,'up')",[v,l2]);
+  await db.query("select catalog_edit_lesson($1,'Revised lesson',true,0,false)",[l]);
+  const q=await id("select catalog_save_question($1,null,1,'Fictional question',array['A','B'],1,'Feedback',$2,30) as id",[v,l]);
+  const q2=await id("select catalog_save_question($1,null,2,'Course check',array['A','B'],2,'',null,null) as id",[v]);
+  await db.query("select catalog_change_item($1,'question',$2,'up')",[v,q2]);
+  assert.deepEqual((await db.query("select id from catalog_questions where version_id=$1 order by position",[v])).rows.map(r=>r.id),[q2,q]);
+  await assert.rejects(db.query("select catalog_save_question($1,null,3,'Duplicate',array['A','a'],1,'',null,null)",[v]),/catalog_invalid_options/);
+  await db.query("select catalog_save_question($1,$2,2,'Revised question',array['A','B'],2,'Feedback',$3,null)",[v,q,l]);
+  assert.equal((await db.query("select cue_seconds from catalog_questions where id=$1",[q])).rows[0].cue_seconds,null);
+  await db.query("select catalog_save_question($1,$2,2,'Timed',array['A','B'],1,'',$3,90)",[v,q,l]);
+  await db.query("select catalog_save_script($1,'Script',null)",[l]);
+  await db.query("select catalog_save_script($1,'Temporary script',null)",[l2]);
+  await db.query("select catalog_change_item($1,'lesson',$2,'remove')",[v,l2]);
+  assert.equal((await db.query("select * from course_scripts where lesson_id=$1",[l2])).rows.length,0);
+  await db.query("select catalog_save_video($1,'test','Transcript','Captions',null,60,true,true,true,true)",[l]);
+  await db.query("select catalog_transition($1,'review','Review')",[v]);
+  await assert.rejects(db.query("select catalog_change_item($1,'question',$2,'remove')",[v,q]),/catalog_version_not_draft/);
+  await as("employee");
+  assert.equal((await db.query("select id from catalog_questions")).rows.length,0);
+  await assert.rejects(db.query("select catalog_change_item($1,'question',$2,'remove')",[v,q]),/insufficient_privilege/);
+  await as("super");
+  await assert.rejects(db.query("select catalog_transition($1,'approved','Approve')",[v]),/catalog_invalid_question_cue/);
+  await db.query("select catalog_transition($1,'draft','Fix the timing')",[v]);
+  await as("content");
+  await db.query("select catalog_save_question($1,$2,2,'Timed',array['A','B'],1,'',$3,20)",[v,q,l]);
+  await db.query("select catalog_transition($1,'review','Review')",[v]);
+  await as("approver");
+  await db.query("select catalog_transition($1,'approved','Approve')",[v]);
+  assert.equal((await db.query("select state from course_versions where id=$1",[v])).rows[0].state,"approved");
+  await assert.rejects(db.query("select catalog_update_draft($1,'Changed','',false,'{}')",[v]),/catalog_version_not_draft/);
 });
